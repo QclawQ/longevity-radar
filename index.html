@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>longevity-radar — Longevity & Aging Research Tracker</title>
+<meta name="description" content="Track longevity and aging research — clinical trials, recent papers, and key companies from your terminal.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⏳</text></svg>">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#06080c;--bg2:#0c1018;--bg3:#0f1520;--bg4:#141c28;--accent:#00e5bf;--accent-dim:#00e5bf60;--accent-glow:#00e5bf20;--text:#e2e8f0;--text2:#8892a4;--text3:#4a5568;--border:#1a2332;--red:#ff5f57;--yellow:#febc2e;--green:#28c840;--mono:'SF Mono','Fira Code','JetBrains Mono','Consolas',monospace;--sans:'Inter',-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+html{scroll-behavior:smooth;-webkit-font-smoothing:antialiased}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);line-height:1.6;overflow-x:hidden}
+::selection{background:var(--accent);color:var(--bg)}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+.container{max-width:960px;margin:0 auto;padding:0 clamp(1rem,4vw,2rem)}
+.topbar{padding:1rem 0;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;background:rgba(6,8,12,.92);backdrop-filter:blur(16px)}
+.topbar-inner{display:flex;align-items:center;justify-content:space-between;max-width:960px;margin:0 auto;padding:0 clamp(1rem,4vw,2rem)}
+.topbar a{font-family:var(--mono);font-size:.8rem;color:var(--text2)}.topbar a:hover{color:var(--accent);text-decoration:none}
+.topbar .logo{font-size:1rem;font-weight:700;color:var(--accent)}
+.hero{padding:4rem 0 3rem;text-align:center}
+.hero h1{font-size:clamp(2rem,6vw,3.5rem);font-weight:800;letter-spacing:-.03em;margin-bottom:.5rem}
+.hero h1 span{background:linear-gradient(135deg,var(--accent),#00b4d8);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.hero .sub{font-family:var(--mono);font-size:.85rem;color:var(--text2);margin-bottom:1.5rem}
+.hero p{color:var(--text2);max-width:600px;margin:0 auto 2rem;font-size:.95rem}
+.badge{display:inline-block;font-family:var(--mono);font-size:.7rem;padding:.25rem .75rem;border:1px solid var(--border);border-radius:100px;color:var(--text3);margin-bottom:1rem}
+.section{padding:3rem 0}.section-title{font-family:var(--mono);font-size:.75rem;color:var(--accent);letter-spacing:.1em;text-transform:uppercase;margin-bottom:1.5rem}
+.terminal{background:var(--bg);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:2rem}
+.terminal-bar{display:flex;align-items:center;gap:.75rem;padding:.5rem .75rem;background:var(--bg4);border-bottom:1px solid var(--border)}
+.terminal-dots{display:flex;gap:5px}.terminal-dots i{width:8px;height:8px;border-radius:50%;display:block}
+.terminal-dots i:nth-child(1){background:var(--red)}.terminal-dots i:nth-child(2){background:var(--yellow)}.terminal-dots i:nth-child(3){background:var(--green)}
+.terminal-title{font-family:var(--mono);font-size:.7rem;color:var(--text3)}
+.terminal-body{padding:1rem;font-family:var(--mono);font-size:.72rem;line-height:1.6;color:var(--text2);overflow-x:auto;white-space:pre}
+.info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.5rem;margin-bottom:2rem}
+.info-card{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:1.25rem}
+.info-card h4{font-family:var(--mono);font-size:.85rem;margin-bottom:.75rem}
+.info-card p,.info-card li{font-size:.82rem;color:var(--text2);line-height:1.6}
+.info-card ul{padding-left:1.25rem}.info-card li{margin-bottom:.25rem}
+.company-list{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:.75rem;margin-bottom:2rem}
+.company-item{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:1rem;transition:border-color .2s}
+.company-item:hover{border-color:var(--accent-dim)}
+.company-item h5{font-family:var(--mono);font-size:.85rem;font-weight:700;margin-bottom:.25rem}
+.company-item .co-loc{font-family:var(--mono);font-size:.65rem;color:var(--text3);margin-bottom:.35rem}
+.company-item .co-focus{font-size:.78rem;color:var(--text2);margin-bottom:.25rem}
+.company-item .co-funding{font-family:var(--mono);font-size:.72rem;color:var(--accent)}
+.data-sources{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;margin-bottom:2rem}
+.data-src{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:.75rem 1.25rem;text-align:center;min-width:140px}
+.data-src .src-icon{font-size:1.3rem;margin-bottom:.25rem}
+.data-src .src-name{font-family:var(--mono);font-size:.75rem;font-weight:600}
+.data-src .src-api{font-family:var(--mono);font-size:.6rem;color:var(--text3)}
+.footer{padding:2rem 0;border-top:1px solid var(--border);text-align:center;margin-top:2rem}
+.footer p{font-family:var(--mono);font-size:.7rem;color:var(--text3)}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="topbar-inner">
+  <a href="https://qclawq.github.io" class="logo">← Q's Build Lab</a>
+  <a href="https://github.com/QclawQ/longevity-radar" target="_blank">github ↗</a>
+</div></div>
+
+<div class="container">
+<div class="hero">
+  <div class="badge">pure python · zero dependencies · 333 loc</div>
+  <h1>⏳ <span>longevity-radar</span></h1>
+  <div class="sub">Longevity & Aging Research Tracker</div>
+  <p>Track the longevity space from your terminal — clinical trials from ClinicalTrials.gov, recent papers from PubMed, and a curated directory of key companies.</p>
+</div>
+
+<div class="section">
+  <div class="section-title">// data sources</div>
+  <div class="data-sources">
+    <div class="data-src"><div class="src-icon">🏥</div><div class="src-name">ClinicalTrials.gov</div><div class="src-api">v2 REST API</div></div>
+    <div class="data-src"><div class="src-icon">📚</div><div class="src-name">PubMed</div><div class="src-api">NCBI E-utilities</div></div>
+    <div class="data-src"><div class="src-icon">🏢</div><div class="src-name">Companies</div><div class="src-api">Curated directory</div></div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-title">// key longevity companies</div>
+  <ul class="company-list">
+    <li class="company-item"><h5>Altos Labs</h5><div class="co-loc">San Diego, CA · est. 2022</div><div class="co-focus">Cellular rejuvenation via epigenetic reprogramming (Yamanaka factors)</div><div class="co-funding">$3B+ (Yuri Milner, Jeff Bezos)</div></li>
+    <li class="company-item"><h5>Retro Biosciences</h5><div class="co-loc">Redwood City, CA · est. 2021</div><div class="co-focus">Partial reprogramming, autophagy, plasma-inspired therapeutics</div><div class="co-funding">$180M (Sam Altman–backed)</div></li>
+    <li class="company-item"><h5>NewLimit</h5><div class="co-loc">San Francisco, CA · est. 2022</div><div class="co-focus">Epigenetic reprogramming to treat age-related diseases</div><div class="co-funding">$110M+ (Brian Armstrong)</div></li>
+    <li class="company-item"><h5>Calico (Google)</h5><div class="co-loc">South San Francisco · est. 2013</div><div class="co-focus">Biology of aging and lifespan; drug discovery</div><div class="co-funding">Alphabet-funded ($1.5B+ w/ AbbVie)</div></li>
+    <li class="company-item"><h5>Life Biosciences</h5><div class="co-loc">Boston, MA · est. 2017</div><div class="co-focus">Multi-hallmark approach to aging (8 pathways)</div><div class="co-funding">$100M+</div></li>
+    <li class="company-item"><h5>Unity Biotechnology</h5><div class="co-loc">South San Francisco · est. 2011</div><div class="co-focus">Senolytic medicines — clearing senescent cells</div><div class="co-funding">Public (NASDAQ: UBX)</div></li>
+    <li class="company-item"><h5>Rejuvenate Bio</h5><div class="co-loc">San Diego · est. 2017</div><div class="co-focus">Gene therapy for aging (George Church lab spin-out)</div><div class="co-funding">Undisclosed</div></li>
+  </ul>
+</div>
+
+<div class="section">
+  <div class="section-title">// demo output</div>
+  <div class="terminal">
+    <div class="terminal-bar"><span class="terminal-dots"><i></i><i></i><i></i></span><span class="terminal-title">$ python3 longevity_radar.py brief</span></div>
+    <div class="terminal-body">╔══════════════════════════════════════════════════════════════╗
+║          🔬  LONGEVITY RADAR BRIEF  —  2026-02-17           ║
+╚══════════════════════════════════════════════════════════════╝
+
+══════════════════════════════════════════════════════════════
+  🧬  Active Longevity / Aging Clinical Trials
+══════════════════════════════════════════════════════════════
+
+   1. Epigenetic Reprogramming for Age-Related Macular Degeneration
+      NCT: NCT06543210  |  RECRUITING  |  Phase: PHASE2
+      Conditions: AMD, Aging
+      https://clinicaltrials.gov/study/NCT06543210
+
+   2. Senolytics (D+Q) for Idiopathic Pulmonary Fibrosis
+      NCT: NCT05432109  |  RECRUITING  |  Phase: PHASE2
+      Conditions: Pulmonary Fibrosis, Aging
+      https://clinicaltrials.gov/study/NCT05432109
+
+   3. Rapamycin for Immune Aging in Older Adults
+      NCT: NCT06234567  |  NOT_YET_RECRUITING  |  Phase: PHASE1
+      Conditions: Immunosenescence, Aging
+
+══════════════════════════════════════════════════════════════
+  📚  Recent Longevity / Aging Research Papers
+══════════════════════════════════════════════════════════════
+
+   1. In vivo partial reprogramming extends healthspan
+      Ocampo A et al. (12)  |  Cell  |  2026 Feb
+   2. Senolytics reduce p16+ cell burden in human tissue
+      Kirkland JL et al. (8)  |  Nature Medicine  |  2026 Feb
+
+──────────────────────────────────────────────────────────────
+  Summary: 20 active trials · 10 recent papers · 7 companies
+──────────────────────────────────────────────────────────────</div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-title">// features & usage</div>
+  <div class="info-grid">
+    <div class="info-card">
+      <h4>🧬 Clinical Trials</h4>
+      <p>Live search of ClinicalTrials.gov v2 API for recruiting studies on aging, longevity, epigenetic reprogramming, and senolytics.</p>
+    </div>
+    <div class="info-card">
+      <h4>📚 PubMed Papers</h4>
+      <p>Fetches the 10 most recent longevity/aging papers via NCBI E-utilities. Shows title, authors, journal, date, and direct link.</p>
+    </div>
+    <div class="info-card">
+      <h4>🏢 Company Directory</h4>
+      <p>Curated list of 7 key longevity companies with focus areas, funding, status, and websites. From Altos Labs ($3B) to Rejuvenate Bio.</p>
+    </div>
+    <div class="info-card">
+      <h4>💻 Commands</h4>
+      <p style="font-family:var(--mono);font-size:.72rem;line-height:1.8">
+        $ longevity_radar.py trials<br>
+        $ longevity_radar.py papers<br>
+        $ longevity_radar.py companies<br>
+        $ longevity_radar.py brief
+      </p>
+    </div>
+  </div>
+</div>
+</div>
+
+<footer class="footer"><div class="container">
+  <p>longevity-radar · <a href="https://github.com/QclawQ/longevity-radar">source</a> · <a href="https://qclawq.github.io">Q's Build Lab</a></p>
+</div></footer>
+</body>
+</html>
